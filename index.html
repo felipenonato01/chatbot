@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copergás — Protótipo v0.2 (fiel à especificação)</title>
+<style>
+  :root{
+    --navy-dark:#0F2E40; --navy:#143850; --navy-mid:#1F4E6B;
+    --gold:#C08A2D; --gold-light:#E0B45C;
+    --paper:#F6F3EC; --ink:#1B2A32; --ink-soft:#5B6B73; --line:#DEDACE;
+    --white:#FFFFFF; --danger:#B23A2E; --success:#2F7D5C; --warn:#8A5F16;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;}
+  .flame-rule{height:4px;background:linear-gradient(90deg,var(--navy) 0%,var(--gold) 45%,var(--gold-light) 55%,var(--navy) 100%);}
+  header.top{background:var(--navy-dark);color:var(--white);padding:26px 40px 22px;}
+  header.top .eyebrow{color:var(--gold-light);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-bottom:6px;}
+  header.top h1{margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-0.01em;}
+  header.top p{margin:0;color:#C9D6DC;font-size:14px;max-width:700px;line-height:1.5;}
+  .layout{display:flex;gap:28px;align-items:flex-start;padding:30px 40px 60px;max-width:1300px;margin:0 auto;flex-wrap:wrap;}
+  .panel{flex:1 1 380px;min-width:320px;}
+  .panel h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:8px;margin:0 0 14px;}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+  .card h3{margin:0 0 8px;font-size:14.5px;color:var(--navy-dark);}
+  .card p{font-size:12.8px;color:var(--ink-soft);line-height:1.6;margin:0;}
+  .diffs{list-style:none;margin:0;padding:0;}
+  .diffs li{display:flex;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.6px;}
+  .diffs li:last-child{border-bottom:none;}
+  .diffs .dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:6px;}
+  .phone{flex:0 0 380px;background:var(--navy-dark);border-radius:26px;padding:14px;box-shadow:0 20px 45px rgba(15,46,64,.25);position:sticky;top:24px;}
+  .widget{background:var(--paper);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:660px;}
+  .widget-head{background:var(--navy);color:var(--white);padding:16px 18px;display:flex;align-items:center;gap:12px;}
+  .widget-head .avatar{width:38px;height:38px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--navy-dark);font-size:15px;}
+  .widget-head .info b{display:block;font-size:14.5px;}
+  .widget-head .info span{display:block;font-size:11.5px;color:#B9CBD3;}
+  .widget-head .dot2{width:8px;height:8px;border-radius:50%;background:#4CD07D;display:inline-block;margin-right:5px;}
+  .messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:radial-gradient(circle at 20px 20px, rgba(20,56,80,0.035) 2px, transparent 2px) 0 0/24px 24px,var(--paper);}
+  .bubble{max-width:86%;padding:10px 13px;border-radius:14px;font-size:13.4px;line-height:1.45;white-space:pre-line;}
+  .bubble.bot{align-self:flex-start;background:var(--white);border:1px solid var(--line);border-bottom-left-radius:3px;color:var(--ink);}
+  .bubble.user{align-self:flex-end;background:var(--navy);color:var(--white);border-bottom-right-radius:3px;}
+  .bubble.system{align-self:center;background:#EFE7D3;color:var(--warn);font-size:11.2px;border-radius:20px;padding:5px 12px;text-align:center;}
+  .bubble.alert{align-self:flex-start;background:#FBEAE7;border:1px solid #EBC3BC;color:var(--danger);}
+  .doc-card{align-self:flex-start;background:var(--white);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:10px;padding:12px 14px;max-width:86%;font-size:12.8px;}
+  .doc-card .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;color:var(--ink-soft);}
+  .doc-card .row b{color:var(--ink);font-weight:700;text-align:right;}
+  .doc-card .linha{font-family:"Courier New",monospace;background:var(--paper);padding:6px 8px;border-radius:6px;font-size:11px;margin-top:6px;word-break:break-all;}
+  .doc-card button{margin-top:10px;width:100%;background:var(--gold);border:none;color:var(--navy-dark);font-weight:700;padding:8px;border-radius:7px;cursor:pointer;font-size:12.2px;}
+  .quick-replies{display:flex;flex-wrap:wrap;gap:7px;padding:10px 14px 4px;background:var(--paper);border-top:1px solid var(--line);}
+  .qr-btn{background:var(--white);border:1.4px solid var(--navy-mid);color:var(--navy);font-size:12px;font-weight:600;padding:7px 11px;border-radius:20px;cursor:pointer;transition:.15s;}
+  .qr-btn:hover{background:var(--navy);color:var(--white);}
+  .qr-btn.danger{border-color:var(--danger);color:var(--danger);}
+  .qr-btn.danger:hover{background:var(--danger);color:var(--white);}
+  .qr-btn.ghost{border-style:dashed;color:var(--ink-soft);border-color:var(--ink-soft);}
+  .input-row{display:flex;gap:8px;padding:10px 14px 14px;background:var(--paper);}
+  .input-row input{flex:1;border:1.4px solid var(--line);border-radius:20px;padding:9px 14px;font-size:13px;outline:none;}
+  .input-row input:focus{border-color:var(--navy-mid);}
+  .input-row button{background:var(--navy);color:var(--white);border:none;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:15px;}
+  .typing{align-self:flex-start;display:flex;gap:4px;background:var(--white);border:1px solid var(--line);padding:10px 13px;border-radius:14px;}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--ink-soft);animation:blink 1.2s infinite;}
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.25;}40%{opacity:1;}}
+  footer.note{max-width:1300px;margin:0 auto;padding:0 40px 40px;color:var(--ink-soft);font-size:12px;}
+  .badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;letter-spacing:.03em;background:#E7F0E9;color:var(--success);margin-left:6px;}
+  @media(max-width:900px){.phone{position:static;flex:1 1 100%;margin:0 auto;}.layout{padding:22px 18px 40px;}header.top{padding:20px 18px;}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="eyebrow">Protótipo v0.2 — gerado a partir de "Especificação de Fluxo Conversacional v0.1"</div>
+  <h1>Chatbot de Atendimento Copergás <span class="badge">fiel ao PRD</span></h1>
+  <p>Esta versão implementa as regras de negócio que ficaram documentadas na especificação: bloqueio de religação por débito, segundo fator (OTP) para acordo financeiro e alteração cadastral, transbordo automático em titularidade, e o texto de fallback exato definido no documento.</p>
+</header>
+<div class="flame-rule"></div>
+
+<div class="layout">
+
+  <div class="panel">
+    <h2>O que mudou em relação ao protótipo v0.1</h2>
+    <div class="card">
+      <ul class="diffs">
+        <li><span class="dot"></span> Religação agora consulta débito primeiro — se houver pendência impeditiva, redireciona para negociação antes de abrir a OS (seção 4.4 do PRD)</li>
+        <li><span class="dot"></span> Fechar acordo (à vista/parcelado) e alterar contato agora pedem confirmação por código OTP, conforme regra geral 3.1</li>
+        <li><span class="dot"></span> Alteração de titularidade sempre encerra em transbordo humano — nunca fecha sozinha (seção 4.6)</li>
+        <li><span class="dot"></span> Identificação com CPF "não encontrado" simulável, com transbordo automático após 2 tentativas (regra 4.2/4.3)</li>
+        <li><span class="dot"></span> Protocolo sempre no formato CPG-XXXXXX, gerado em todo fluxo que aciona backend (regra 3.4)</li>
+        <li><span class="dot"></span> Mensagem de fallback padronizada, igual ao texto da regra 3.3</li>
+        <li><span class="dot"></span> Emergência não pede identificação antes da orientação de segurança (seção 5)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Como testar os casos de borda</h3>
+      <p>Nos fluxos de identificação e religação aparecem botões extras (tracejados) só para o teste — ex. "Simular CPF não encontrado" e "Simular débito pendente". Eles não existiriam no bot real; servem para você validar visualmente o que o documento descreve em texto.</p>
+    </div>
+    <div class="card">
+      <h3>Rastreabilidade</h3>
+      <p>Cada resposta do bot abaixo corresponde a uma linha da tabela "Mensagem do bot" no documento .docx. Se o time técnico alterar o texto no protótipo, o documento deve ser atualizado junto — ele é a fonte da verdade para o BSP e para os desenvolvedores.</p>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="widget">
+      <div class="widget-head">
+        <div class="avatar">CG</div>
+        <div class="info"><b>Copergás Atende</b><span><span class="dot2"></span>on-line · assistente virtual</span></div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="quick-replies" id="quickReplies"></div>
+      <div class="input-row">
+        <input type="text" id="userInput" placeholder="Digite sua mensagem..." />
+        <button id="sendBtn">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="note">
+  Protótipo estático (v0.2) para validação de regras de negócio, gerado a partir do documento "Especificação de Fluxo Conversacional v0.1". Nenhum dado real é transmitido ou armazenado.
+</footer>
+
+<script>
+(function(){
+  const messagesEl = document.getElementById('messages');
+  const quickRepliesEl = document.getElementById('quickReplies');
+  const input = document.getElementById('userInput');
+  const sendBtn = document.getElementById('sendBtn');
+
+  let state = 'MENU';
+  let ctx = { idAttempts: 0, next: null };
+
+  function scrollDown(){ messagesEl.scrollTop = messagesEl.scrollHeight; }
+
+  function addBubble(text, cls){
+    const div = document.createElement('div');
+    div.className = 'bubble ' + cls;
+    div.textContent = text;
+    messagesEl.appendChild(div); scrollDown();
+  }
+  function addSystem(text){
+    const div = document.createElement('div');
+    div.className = 'bubble system';
+    div.textContent = text;
+    messagesEl.appendChild(div); scrollDown();
+  }
+  function addDocCard(rows, linha, btnLabel){
+    const div = document.createElement('div');
+    div.className = 'doc-card';
+    let html = '';
+    rows.forEach(r => { html += `<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`; });
+    if(linha) html += `<div class="linha">${linha}</div>`;
+    html += `<button type="button">${btnLabel}</button>`;
+    div.innerHTML = html;
+    div.querySelector('button').onclick = () => addSystem('Download simulado — em produção, o arquivo real seria gerado pelo UNIGAS CLOUD.');
+    messagesEl.appendChild(div); scrollDown();
+  }
+  function showTyping(cb, delay){
+    const div = document.createElement('div');
+    div.className = 'typing';
+    div.innerHTML = '<span></span><span></span><span></span>';
+    messagesEl.appendChild(div); scrollDown();
+    setTimeout(() => { div.remove(); cb(); }, delay || 650);
+  }
+  function setQuickReplies(options){
+    quickRepliesEl.innerHTML = '';
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'qr-btn' + (opt.danger ? ' danger' : '') + (opt.ghost ? ' ghost' : '');
+      btn.type = 'button'; btn.textContent = opt.label;
+      btn.onclick = () => handleInput(opt.label, opt.value);
+      quickRepliesEl.appendChild(btn);
+    });
+  }
+  function protocolo(){ return 'CPG-' + Math.floor(100000 + Math.random()*899999); }
+
+  function botMenu(){
+    state = 'MENU'; ctx = { idAttempts: 0, next: null };
+    showTyping(() => {
+      addBubble('Olá! Sou o assistente virtual da Copergás. Como posso te ajudar hoje?', 'bot');
+      setQuickReplies([
+        {label:'📄 2ª via de fatura / NF', value:'FATURA'},
+        {label:'🧾 2ª via de boleto', value:'BOLETO'},
+        {label:'🔌 Solicitar religação', value:'RELIGACAO'},
+        {label:'💰 Negociar débitos', value:'NEGOCIACAO'},
+        {label:'✏️ Alterar dados cadastrais', value:'CADASTRO'},
+        {label:'📋 Status de um chamado', value:'STATUS'},
+        {label:'🚨 Sinto cheiro de gás', value:'EMERGENCIA', danger:true},
+        {label:'🙋 Falar com atendente', value:'HUMANO'},
+      ]);
+    });
+  }
+
+  function askIdentificacao(next){
+    state = 'ASK_ID'; ctx.next = next; ctx.idAttempts = 0;
+    showTyping(() => {
+      addBubble('Para continuar, informe seu CPF/CNPJ e o código do cliente (nº do medidor ou matrícula, disponível na sua última fatura).', 'bot');
+      setQuickReplies([
+        {label:'Digitar CPF e matrícula (válidos)', value:'__valid__'},
+        {label:'Simular CPF não encontrado', value:'__invalid__', ghost:true},
+        {label:'⬅ Voltar ao menu', value:'MENU'},
+      ]);
+    });
+  }
+
+  function validarIdentificacao(valido){
+    if(valido){
+      showTyping(() => {
+        addBubble('Identificação confirmada ✔', 'bot');
+        showTyping(() => runNext(ctx.next), 500);
+      }, 800);
+    } else {
+      ctx.idAttempts++;
+      showTyping(() => {
+        if(ctx.idAttempts < 2){
+          addBubble('Não localizei esse CPF/CNPJ com esse código de cliente. Pode reconferir os dados na sua última fatura e tentar novamente?', 'bot');
+          setQuickReplies([
+            {label:'Tentar novamente (válidos)', value:'__valid__'},
+            {label:'Simular CPF não encontrado', value:'__invalid__', ghost:true},
+            {label:'⬅ Voltar ao menu', value:'MENU'},
+          ]);
+        } else {
+          addBubble('Ainda não consegui localizar seus dados. Vou te transferir para um atendente para continuar com segurança.', 'bot');
+          setTimeout(() => handleInput('Falar com atendente', 'HUMANO'), 700);
+        }
+      }, 800);
+    }
+  }
+
+  function runNext(next){
+    if(next === 'FATURA') return resultFatura();
+    if(next === 'BOLETO') return resultBoleto();
+    if(next === 'RELIGACAO') return checkDebitoReligacao();
+    if(next === 'NEGOCIACAO') return resultNegociacao();
+    if(next === 'CAD_CONTATO') return resultCadContato();
+    botMenu();
+  }
+
+  function resultFatura(){
+    state='RESULT';
+    addBubble('Encontrei sua última fatura em aberto:', 'bot');
+    addDocCard([['Referência','06/2026'],['Vencimento','15/07/2026'],['Valor','R$ 187,42'],['Consumo','32 m³']], null, '⬇ Baixar fatura + NF (PDF)');
+    setQuickReplies([{label:'Quero a 2ª via de boleto também', value:'BOLETO'},{label:'⬅ Menu principal', value:'MENU'}]);
+  }
+
+  function resultBoleto(){
+    state='RESULT';
+    addBubble('Aqui está a 2ª via do seu boleto:', 'bot');
+    addDocCard([['Vencimento','15/07/2026'],['Valor atualizado','R$ 187,42']], '83660000001-9 87420010005-8 12345678901-2 34567890123-4', '⬇ Baixar boleto (PDF)');
+    setQuickReplies([{label:'Ver fatura / NF', value:'FATURA'},{label:'⬅ Menu principal', value:'MENU'}]);
+  }
+
+  function checkDebitoReligacao(){
+    state='RELIGACAO_CHECK';
+    showTyping(() => {
+      addBubble('Verificando se existe débito pendente antes de abrir a solicitação...', 'bot');
+      setQuickReplies([
+        {label:'Simular sem débito pendente', value:'__semdebito__'},
+        {label:'Simular com débito pendente', value:'__comdebito__', ghost:true},
+      ]);
+    }, 500);
+  }
+
+  function resultReligacao(){
+    state='RESULT';
+    const pr = protocolo();
+    addBubble('Solicitação de religação registrada com sucesso!\n\nProtocolo: ' + pr + '\nPrazo estimado: até 2 dias úteis após confirmação de pagamento, conforme regulação Arpe.\n\nVocê receberá uma notificação quando a equipe técnica for até o local.', 'bot');
+    setQuickReplies([{label:'📋 Acompanhar este protocolo', value:'STATUS'},{label:'⬅ Menu principal', value:'MENU'}]);
+  }
+
+  function religacaoComDebito(){
+    addBubble('Encontrei um débito em aberto que impede a religação no momento. Antes de prosseguir, vamos resolver isso — veja as condições de negociação abaixo.', 'alert');
+    showTyping(() => resultNegociacao(true), 500);
+  }
+
+  function resultNegociacao(fromReligacao){
+    state='RESULT'; ctx.fromReligacao = !!fromReligacao;
+    addBubble('Localizei 2 faturas em atraso, totalizando R$ 412,90.\n\nCondições disponíveis:\n• À vista com 10% de desconto — R$ 371,61\n• Parcelado em até 3x sem juros no boleto', 'bot');
+    setQuickReplies([
+      {label:'Fechar acordo à vista', value:'ACORDO_VISTA'},
+      {label:'Fechar acordo parcelado', value:'ACORDO_PARC'},
+      {label:'⬅ Menu principal', value:'MENU'},
+    ]);
+  }
+
+  function askOtp(depois){
+    state='ASK_OTP'; ctx.next = depois;
+    showTyping(() => {
+      addBubble('Por segurança, enviei um código de 6 dígitos por SMS para o telefone cadastrado. Digite o código para confirmar.', 'bot');
+      setQuickReplies([{label:'Digitar código recebido (simulado)', value:'__otp__'},{label:'⬅ Cancelar', value:'MENU'}]);
+    }, 500);
+  }
+
+  function resultAcordo(){
+    const pr = protocolo();
+    let msg = 'Acordo confirmado! Protocolo ' + pr + '. O boleto foi enviado para o seu e-mail cadastrado e também aqui.';
+    if(ctx.fromReligacao){
+      msg += '\n\nCom o débito regularizado, já posso seguir com a sua religação.';
+    }
+    addBubble(msg, 'bot');
+    if(ctx.fromReligacao){
+      showTyping(resultReligacao, 700);
+    } else {
+      setQuickReplies([{label:'⬅ Menu principal', value:'MENU'}]);
+    }
+  }
+
+  function resultCadastro(){
+    state='RESULT';
+    addBubble('Certo. Qual dado você deseja atualizar?', 'bot');
+    setQuickReplies([
+      {label:'Telefone / e-mail', value:'CAD_CONTATO_ID'},
+      {label:'Titularidade do contrato', value:'CAD_TITULAR'},
+      {label:'⬅ Menu principal', value:'MENU'},
+    ]);
+  }
+
+  function resultCadContato(){
+    addBubble('Perfeito, envie o novo telefone ou e-mail que você quer cadastrar.', 'bot');
+    setQuickReplies([{label:'Enviar exemplo (simulado)', value:'__contato_ok__'},{label:'⬅ Menu principal', value:'MENU'}]);
+  }
+
+  function confirmarContato(){
+    const pr = protocolo();
+    addBubble('Dado atualizado com sucesso. Protocolo ' + pr + '.', 'bot');
+    setQuickReplies([{label:'⬅ Menu principal', value:'MENU'}]);
+  }
+
+  function resultCadTitular(){
+    addBubble('Alteração de titularidade exige documentação (contrato social ou escritura/contrato de locação + documento do novo titular). Vou te transferir para um atendente para dar sequência com segurança.', 'bot');
+    setTimeout(() => handleInput('Falar com atendente', 'HUMANO'), 900);
+  }
+
+  function resultStatus(){
+    state='RESULT';
+    addBubble('Encontrei 1 solicitação em andamento:\n\nProtocolo CPG-482910\nTipo: Religação\nStatus: Equipe técnica a caminho\nPrevisão: hoje até 18h', 'bot');
+    setQuickReplies([{label:'⬅ Menu principal', value:'MENU'}]);
+  }
+
+  function fluxoEmergencia(){
+    state='EMERGENCIA';
+    addBubble('🚨 Emergência de segurança identificada.', 'alert');
+    showTyping(() => {
+      addBubble('Se você sente cheiro de gás:\n\n1. NÃO acione interruptores, campainhas ou celular no local.\n2. Feche o registro do botijão/medidor, se for seguro fazer isso.\n3. Ventile o ambiente abrindo portas e janelas.\n4. Afaste-se e ligue imediatamente para a Copergás.', 'alert');
+      setQuickReplies([
+        {label:'📞 Ligar para 0800 081 0197', value:'LIGAR'},
+        {label:'Falar agora com atendente humano', value:'HUMANO'},
+      ]);
+    }, 400);
+  }
+
+  function fluxoHumano(){
+    state='HUMANO';
+    const pr = protocolo();
+    addBubble('Tudo bem, estou te transferindo para um atendente humano.\n\nProtocolo da conversa: ' + pr + '\nTempo médio de espera: 3 minutos.\n\nSeu histórico desta conversa será enviado automaticamente para o atendente, você não precisa repetir as informações.', 'bot');
+    setQuickReplies([{label:'⬅ Voltar ao menu (cancela o transbordo)', value:'MENU'}]);
+  }
+
+  function handleInput(rawText, value){
+    addBubble(rawText, 'user');
+    const v = value || rawText.trim().toLowerCase();
+
+    if(v === 'MENU' || v === 'menu'){ return botMenu(); }
+    if(v === 'EMERGENCIA' || v === 'vazamento' || v === 'LIGAR'){ return fluxoEmergencia(); }
+    if(v === 'HUMANO'){ return fluxoHumano(); }
+    if(v === 'STATUS'){ return showTyping(resultStatus); }
+
+    if(['FATURA','BOLETO','RELIGACAO','NEGOCIACAO'].includes(v)){ return askIdentificacao(v); }
+    if(v === 'CADASTRO'){ return showTyping(resultCadastro); }
+    if(v === 'CAD_CONTATO_ID'){ return askIdentificacao('CAD_CONTATO'); }
+    if(v === 'CAD_TITULAR'){ return showTyping(resultCadTitular); }
+
+    if(v === '__valid__'){ return validarIdentificacao(true); }
+    if(v === '__invalid__'){ return validarIdentificacao(false); }
+
+    if(v === '__semdebito__'){ return showTyping(resultReligacao, 600); }
+    if(v === '__comdebito__'){ return showTyping(religacaoComDebito, 600); }
+
+    if(v === 'ACORDO_VISTA' || v === 'ACORDO_PARC'){ return askOtp('ACORDO'); }
+    if(v === '__contato_ok__'){ return askOtp('CONTATO'); }
+    if(v === '__otp__'){
+      return showTyping(() => {
+        if(ctx.next === 'ACORDO') resultAcordo();
+        else if(ctx.next === 'CONTATO') confirmarContato();
+      }, 700);
+    }
+
+    if(state === 'ASK_ID'){ return showTyping(() => validarIdentificacao(true), 700); }
+
+    showTyping(() => {
+      addBubble('Não entendi essa opção. Você pode escolher um dos itens abaixo ou digitar "menu" para recomeçar.', 'bot');
+      setQuickReplies([{label:'⬅ Menu principal', value:'MENU'}]);
+    }, 500);
+  }
+
+  sendBtn.addEventListener('click', () => {
+    const val = input.value.trim();
+    if(!val) return;
+    input.value = '';
+    handleInput(val, null);
+  });
+  input.addEventListener('keydown', (e) => { if(e.key === 'Enter') sendBtn.click(); });
+
+  botMenu();
+})();
+</script>
+</body>
+</html>
